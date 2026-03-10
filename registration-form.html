@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Registration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f7f5f2;
+      --surface:   #ffffff;
+      --border:    #e0dbd4;
+      --text:      #1a1816;
+      --muted:     #8a8480;
+      --accent:    #2d5a3d;
+      --accent-lt: #e8f0ea;
+      --red:       #c0392b;
+      --radius:    4px;
+      --transition: 180ms ease;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 60px 20px 80px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      width: 100%;
+      max-width: 520px;
+      padding: 52px 48px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 32px rgba(0,0,0,0.05);
+    }
+
+    .header {
+      margin-bottom: 40px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-eyebrow {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .header p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .fields { display: flex; flex-direction: column; gap: 24px; }
+    .field  { display: flex; flex-direction: column; gap: 6px; }
+
+    label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color var(--transition);
+    }
+
+    .field:focus-within label { color: var(--accent); }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      outline: none;
+      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--accent-lt);
+    }
+
+    input[type="text"]::placeholder { color: #c0bbb5; }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 14px; top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--muted);
+      pointer-events: none;
+      transition: border-top-color var(--transition);
+    }
+    .field:focus-within .select-wrap::after { border-top-color: var(--accent); }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    .field.error input,
+    .field.error select { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,0.08); }
+    .field.error label  { color: var(--red); }
+    .error-msg { font-size: 12px; color: var(--red); display: none; }
+    .field.error .error-msg { display: block; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+    .guest-section {
+      display: flex; flex-direction: column; gap: 24px;
+      overflow: hidden; max-height: 0; opacity: 0;
+      transition: max-height 420ms ease, opacity 300ms ease;
+    }
+    .guest-section.visible { max-height: 700px; opacity: 1; }
+
+    .section-heading {
+      font-size: 10px; font-weight: 500;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--accent);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--accent-lt);
+    }
+
+    .submit-wrap { margin-top: 12px; }
+
+    button[type="submit"] {
+      width: 100%; padding: 14px 24px;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+    }
+    button[type="submit"]:hover {
+      background: #234a31;
+      box-shadow: 0 4px 16px rgba(45,90,61,0.22);
+      transform: translateY(-1px);
+    }
+    button[type="submit"]:active  { transform: translateY(0); box-shadow: none; }
+    button[type="submit"]:disabled { background: var(--muted); cursor: not-allowed; transform: none; box-shadow: none; }
+
+    @media (max-width: 580px) {
+      .card { padding: 36px 24px; }
+      .header h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="card">
+
+    <div class="header">
+      <div class="header-eyebrow">Event Registration</div>
+      <h1>Reserve Your Seat</h1>
+      <p>Please complete all fields below to confirm your registration.</p>
+    </div>
+
+    <form id="regForm" novalidate>
+      <div class="fields">
+
+        <!-- Number of Tickets -->
+        <div class="field" id="field-tickets">
+          <label for="tickets">Number of Tickets</label>
+          <div class="select-wrap">
+            <select id="tickets" name="tickets" required>
+              <option value="">Select&hellip;</option>
+              <option value="Self">Self</option>
+              <option value="Self + Guest">Self + Guest</option>
+            </select>
+          </div>
+          <span class="error-msg">Please select the number of tickets.</span>
+        </div>
+
+        <!-- Ticket Type -->
+        <div class="field" id="field-ticketType">
+          <label for="ticketType">Ticket Type</label>
+          <div class="select-wrap">
+            <select id="ticketType" name="ticketType" required>
+              <option value="">Select&hellip;</option>
+              <option value="Alum">Alum &ndash; $250ea</option>
+              <option value="Young Alum">Young Alum &ndash; $150ea</option>
+              <option value="Undergrad">Undergrad &ndash; $100ea</option>
+            </select>
+          </div>
+          <span class="error-msg">Please select a ticket type.</span>
+        </div>
+
+        <hr class="divider" />
+        <div class="section-heading">Your Details</div>
+
+        <!-- Name Tag -->
+        <div class="field" id="field-nametag">
+          <label for="nametag">Name Tag</label>
+          <input type="text" id="nametag" name="nametag"
+            placeholder="e.g. Bill Page 1985" required autocomplete="name" />
+          <span class="hint">Include your graduation year if you are a Cornellian.</span>
+          <span class="error-msg">Please enter your name tag text.</span>
+        </div>
+
+        <!-- Saturday Banquet Entree -->
+        <div class="field" id="field-entree">
+          <label for="entree">Saturday Banquet Entr&eacute;e Selection</label>
+          <div class="select-wrap">
+            <select id="entree" name="entree" required>
+              <option value="">Select&hellip;</option>
+              <option value="Vegetarian Entree: Mushroom and Risotto Cake - Fire-Roasted Shiitake Mushrooms and Asparagus, Arugula, Tomato Coulis">Vegetarian Entr&eacute;e: Mushroom and Risotto Cake &ndash; Fire-Roasted Shiitake Mushrooms and Asparagus, Arugula, Tomato Coulis</option>
+              <option value="Chicken Entree: Roasted Bistro Chicken with Ginger and Lemongrass Beurre Blanc, Smashed Potatoes, Grilled Asparagus">Chicken Entr&eacute;e: Roasted Bistro Chicken with Ginger and Lemongrass Beurre Blanc, Smashed Potatoes, Grilled Asparagus</option>
+              <option value="Seafood Entree: Grilled Atlantic Salmon with Maple Soy and Sesame Glaze, Wild Rice Pilaf, Grilled Asparagus">Seafood Entr&eacute;e: Grilled Atlantic Salmon with Maple Soy and Sesame Glaze, Wild Rice Pilaf, Grilled Asparagus</option>
+            </select>
+          </div>
+          <span class="error-msg">Please select your entr&eacute;e.</span>
+        </div>
+
+        <!-- Guest Section -->
+        <div class="guest-section" id="guestSection">
+          <hr class="divider" />
+          <div class="section-heading">Guest Details</div>
+
+          <div class="field" id="field-guestNametag">
+            <label for="guestNametag">Guest Name Tag</label>
+            <input type="text" id="guestNametag" name="guestNametag"
+              placeholder="e.g. Stephanie Page 1985" />
+            <span class="hint">Include graduation year if your guest is a Cornellian.</span>
+            <span class="error-msg">Please enter your guest's name tag text.</span>
+          </div>
+
+          <div class="field" id="field-guestEntree">
+            <label for="guestEntree">Guest Saturday Banquet Entr&eacute;e Selection</label>
+            <div class="select-wrap">
+              <select id="guestEntree" name="guestEntree">
+                <option value="">Select&hellip;</option>
+                <option value="Vegetarian Entree: Mushroom and Risotto Cake - Fire-Roasted Shiitake Mushrooms and Asparagus, Arugula, Tomato Coulis">Vegetarian Entr&eacute;e: Mushroom and Risotto Cake &ndash; Fire-Roasted Shiitake Mushrooms and Asparagus, Arugula, Tomato Coulis</option>
+                <option value="Chicken Entree: Roasted Bistro Chicken with Ginger and Lemongrass Beurre Blanc, Smashed Potatoes, Grilled Asparagus">Chicken Entr&eacute;e: Roasted Bistro Chicken with Ginger and Lemongrass Beurre Blanc, Smashed Potatoes, Grilled Asparagus</option>
+                <option value="Seafood Entree: Grilled Atlantic Salmon with Maple Soy and Sesame Glaze, Wild Rice Pilaf, Grilled Asparagus">Seafood Entr&eacute;e: Grilled Atlantic Salmon with Maple Soy and Sesame Glaze, Wild Rice Pilaf, Grilled Asparagus</option>
+              </select>
+            </div>
+            <span class="error-msg">Please select your guest's entr&eacute;e.</span>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="submit-wrap">
+          <button type="submit" id="submitBtn">Continue to Payment</button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // ── CONFIGURATION ──────────────────────────────────────────────────────────
+
+  // Apps Script Web App URL — receives form submissions and writes to Google Sheets
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxTF0_l_IACtrGWEXlYmA0293XorpkABMJaq3QnW-3pBEa2YqoxCZiXMbR78SX1Sn3v/exec";
+
+  // 6 payment URLs — one per combination of Number of Tickets x Ticket Type
+  const REDIRECT_URLS = {
+    "Self|Alum":               "https://www.apple.com",
+    "Self|Young Alum":         "https://www.17southavecelebration.website/1-young-alum",
+    "Self|Undergrad":          "https://www.17southavecelebration.website/1-undergrad",
+    "Self + Guest|Alum":       "https://www.17southavecelebration.website/2-alum",
+    "Self + Guest|Young Alum": "https://www.17southavecelebration.website/2-young-alum",
+    "Self + Guest|Undergrad":  "https://www.17southavecelebration.website/2-undergrad",
+  };
+
+  // ── GUEST TOGGLE ───────────────────────────────────────────────────────────
+  const ticketsEl    = document.getElementById("tickets");
+  const guestSection = document.getElementById("guestSection");
+  const guestNametag = document.getElementById("guestNametag");
+  const guestEntree  = document.getElementById("guestEntree");
+
+  function isGuestSelected() { return ticketsEl.value === "Self + Guest"; }
+
+  function toggleGuestSection() {
+    const show = isGuestSelected();
+    guestSection.classList.toggle("visible", show);
+    guestNametag.required = show;
+    guestEntree.required  = show;
+    if (!show) {
+      guestNametag.value = "";
+      guestEntree.value  = "";
+      document.getElementById("field-guestNametag").classList.remove("error");
+      document.getElementById("field-guestEntree").classList.remove("error");
+    }
+  }
+
+  ticketsEl.addEventListener("change", toggleGuestSection);
+
+  // ── VALIDATION ─────────────────────────────────────────────────────────────
+  const CORE_FIELDS = ["tickets", "ticketType", "nametag", "entree"];
+
+  function validateField(id) {
+    const el      = document.getElementById(id);
+    const wrapper = document.getElementById("field-" + id);
+    if ((id === "guestNametag" || id === "guestEntree") && !isGuestSelected()) {
+      wrapper.classList.remove("error");
+      return true;
+    }
+    const empty = el.value.trim() === "";
+    wrapper.classList.toggle("error", empty);
+    return !empty;
+  }
+
+  [...CORE_FIELDS, "guestNametag", "guestEntree"].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener("change", () => validateField(id));
+    el.addEventListener("input",  () => validateField(id));
+  });
+
+  // ── SUBMIT ─────────────────────────────────────────────────────────────────
+  document.getElementById("regForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const allFields = isGuestSelected()
+      ? [...CORE_FIELDS, "guestNametag", "guestEntree"]
+      : CORE_FIELDS;
+
+    if (!allFields.map(validateField).every(Boolean)) return;
+
+    const tickets    = document.getElementById("tickets").value;
+    const ticketType = document.getElementById("ticketType").value;
+    const nametag    = document.getElementById("nametag").value.trim();
+    const entree     = document.getElementById("entree").value;
+
+    const routeKey    = tickets + "|" + ticketType;
+    const destination = REDIRECT_URLS[routeKey];
+    if (!destination) {
+      alert('No URL configured for "' + routeKey + '". Please update REDIRECT_URLS in the script.');
+      return;
+    }
+
+    // Build submission payload
+    const payload = { tickets, ticketType, nametag, entree };
+    if (isGuestSelected()) {
+      payload.guestNametag = document.getElementById("guestNametag").value.trim();
+      payload.guestEntree  = document.getElementById("guestEntree").value;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled    = true;
+    btn.textContent = "Saving\u2026";
+
+    // Fire-and-forget POST to Apps Script — writes to Google Sheets.
+    // We do NOT await this so the redirect happens immediately regardless.
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload),
+      mode: "no-cors",
+    }).catch(function(err) { console.error("Sheet write error:", err); });
+
+    // Redirect immediately to the appropriate payment page
+    btn.textContent = "Redirecting\u2026";
+    window.location.href = destination;
+  });
+</script>
+</body>
+</html>
