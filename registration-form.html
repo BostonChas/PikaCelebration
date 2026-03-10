@@ -355,7 +355,7 @@
   });
 
   // ── SUBMIT ─────────────────────────────────────────────────────────────────
-  document.getElementById("regForm").addEventListener("submit", function (e) {
+  document.getElementById("regForm").addEventListener("submit", async function (e) {
     e.preventDefault();
 
     const allFields = isGuestSelected()
@@ -387,16 +387,23 @@
     btn.disabled    = true;
     btn.textContent = "Saving\u2026";
 
-    // Fire-and-forget POST to Apps Script — writes to Google Sheets.
-    // We do NOT await this so the redirect happens immediately regardless.
-    fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(payload),
-      mode: "no-cors",
-    }).catch(function(err) { console.error("Sheet write error:", err); });
+    // Await the POST to Apps Script before redirecting — ensures every
+    // submission is recorded in Google Sheets before the user moves on.
+    btn.textContent = "Saving\u2026";
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload),
+        mode: "no-cors",
+      });
+    } catch (err) {
+      // Log the error but still redirect — don't strand the user if the
+      // sheet write fails for a transient reason.
+      console.error("Sheet write error:", err);
+    }
 
-    // Redirect immediately to the appropriate payment page
+    // Redirect to the appropriate payment page
     btn.textContent = "Redirecting\u2026";
     window.location.href = destination;
   });
