@@ -298,11 +298,11 @@
   // ── CONFIGURATION ──────────────────────────────────────────────────────────
 
   // Apps Script Web App URL — receives form submissions and writes to Google Sheets
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwONlJj3bNDokDhOt6FoLggGzVBoHSsbhilKGfK6yp-LvzZ5ors0BRRq6gKrzXSSXmr/exec";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxTF0_l_IACtrGWEXlYmA0293XorpkABMJaq3QnW-3pBEa2YqoxCZiXMbR78SX1Sn3v/exec";
 
   // 6 payment URLs — one per combination of Number of Tickets x Ticket Type
   const REDIRECT_URLS = {
-    "Self|Alum":               "https://www.17southavecelebration.website/1-alum",
+    "Self|Alum":               "https://www.apple.com",
     "Self|Young Alum":         "https://www.17southavecelebration.website/1-young-alum",
     "Self|Undergrad":          "https://www.17southavecelebration.website/1-undergrad",
     "Self + Guest|Alum":       "https://www.17southavecelebration.website/2-alum",
@@ -355,7 +355,7 @@
   });
 
   // ── SUBMIT ─────────────────────────────────────────────────────────────────
-  document.getElementById("regForm").addEventListener("submit", function (e) {
+  document.getElementById("regForm").addEventListener("submit", async function (e) {
     e.preventDefault();
 
     const allFields = isGuestSelected()
@@ -387,19 +387,27 @@
     btn.disabled    = true;
     btn.textContent = "Saving\u2026";
 
-    // Fire-and-forget POST to Apps Script — writes to Google Sheets.
-    // We do NOT await this so the redirect happens immediately regardless.
-    fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(payload),
-      mode: "no-cors",
-    }).catch(function(err) { console.error("Sheet write error:", err); });
+    // Await the POST to Apps Script before redirecting — ensures every
+    // submission is recorded in Google Sheets before the user moves on.
+    btn.textContent = "Saving\u2026";
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload),
+        mode: "no-cors",
+      });
+    } catch (err) {
+      // Log the error but still redirect — don't strand the user if the
+      // sheet write fails for a transient reason.
+      console.error("Sheet write error:", err);
+    }
 
-    // Redirect immediately to the appropriate payment page
+    // Redirect to the appropriate payment page
     btn.textContent = "Redirecting\u2026";
     window.location.href = destination;
   });
 </script>
 </body>
 </html>
+
